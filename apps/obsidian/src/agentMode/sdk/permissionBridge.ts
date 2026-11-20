@@ -6,7 +6,7 @@ import type {
 } from "@anthropic-ai/claude-agent-sdk";
 import type {
   AgentQuestion,
-  AgentQuestionAnswers,
+  AgentQuestionResult,
   AskUserQuestionPrompt,
   PermissionDecision,
   PermissionOption,
@@ -22,7 +22,7 @@ import { deriveToolKind, deriveToolTitle, vendorMetaFields } from "./toolMeta";
 
 export type Prompter = (req: PermissionPrompt) => Promise<PermissionDecision>;
 
-export type AskUserQuestionPrompter = (req: AskUserQuestionPrompt) => Promise<AgentQuestionAnswers>;
+export type AskUserQuestionPrompter = (req: AskUserQuestionPrompt) => Promise<AgentQuestionResult>;
 
 type InProcessCanUseTool = (...args: Parameters<CanUseTool>) => Promise<PermissionResult>;
 
@@ -102,20 +102,20 @@ export class PermissionBridge {
       );
     }
     try {
-      const answers = await prompter({
+      const result = await prompter({
         sessionId,
         requestId: ctx.toolUseID,
         questions: input.questions,
       });
-      if (Object.keys(answers).length === 0) {
+      if (result === null) {
         return this.deny("askUserQuestion:response", "User cancelled the question", sessionId);
       }
-      const result: PermissionResult = {
+      const allowed: PermissionResult = {
         behavior: "allow",
-        updatedInput: { questions: input.questions, answers },
+        updatedInput: { questions: input.questions, answers: result },
       };
-      logSdkOutbound("askUserQuestion:response", result, sessionId);
-      return result;
+      logSdkOutbound("askUserQuestion:response", allowed, sessionId);
+      return allowed;
     } catch (e) {
       return this.deny(
         "askUserQuestion:response",

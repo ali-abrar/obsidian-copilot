@@ -292,7 +292,7 @@ describe("AskUserQuestionCard", () => {
 
       fireEvent.click(cancelButton());
 
-      expect(onResolve).toHaveBeenCalledWith(REQUEST_ID, {});
+      expect(onResolve).toHaveBeenCalledWith(REQUEST_ID, null);
     });
 
     it("hides Other and submits under the answer key when the backend cannot accept typed answers (https://github.com/Brevilabs/obsidian-copilot-private/issues/551)", () => {

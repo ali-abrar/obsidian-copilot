@@ -3,15 +3,27 @@ import { cn } from "@/lib/utils";
 import type {
   AgentQuestion,
   AgentQuestionAnswers,
+  AgentQuestionResult,
   AskUserQuestionPrompt,
 } from "@/agentMode/session/types";
 import { MessageCircleQuestion } from "lucide-react";
 import React, { useState } from "react";
+import { AgentFormCard } from "./AgentFormCard";
 
 interface AskUserQuestionCardProps {
   request: AskUserQuestionPrompt;
-  onResolve: (requestId: string, answers: AgentQuestionAnswers) => void;
+  onResolve: (requestId: string, result: AgentQuestionResult) => void;
 }
+
+// Structured forms (omp approvals/questions) render through AgentFormCard; the
+// choice-card UI below stays untouched for Claude/Codex.
+// https://github.com/Brevilabs/obsidian-copilot-private/issues/551
+export const AskUserQuestionCard: React.FC<AskUserQuestionCardProps> = ({ request, onResolve }) => {
+  if (request.form) {
+    return <AgentFormCard request={request} onResolve={onResolve} />;
+  }
+  return <QuestionCard request={request} onResolve={onResolve} />;
+};
 
 function isAnswered(
   question: AgentQuestion,
@@ -28,7 +40,7 @@ function isAnswered(
   return typeof selection === "string" && selection !== "";
 }
 
-export const AskUserQuestionCard: React.FC<AskUserQuestionCardProps> = ({ request, onResolve }) => {
+const QuestionCard: React.FC<AskUserQuestionCardProps> = ({ request, onResolve }) => {
   const { questions, requestId } = request;
   const [busy, setBusy] = useState(false);
   const [activeTab, setActiveTab] = useState(0);
@@ -86,7 +98,7 @@ export const AskUserQuestionCard: React.FC<AskUserQuestionCardProps> = ({ reques
   const cancel = (): void => {
     if (busy) return;
     setBusy(true);
-    onResolve(requestId, {});
+    onResolve(requestId, null);
   };
 
   const togglePreset = (label: string, pickedWithPointer: boolean): void => {

@@ -1,6 +1,7 @@
 import type { CopilotSettings } from "@/settings/model";
 import { ClaudeBackendDescriptor } from "./claude/descriptor";
 import { CodexBackendDescriptor } from "./codex/descriptor";
+import { OmpBackendDescriptor } from "./omp/descriptor";
 import { OpencodeBackendDescriptor } from "./opencode/descriptor";
 import type { BackendDescriptor, BackendId } from "@/agentMode/session/types";
 
@@ -8,6 +9,7 @@ export const backendRegistry: Record<BackendId, BackendDescriptor> = {
   opencode: OpencodeBackendDescriptor,
   claude: ClaudeBackendDescriptor,
   codex: CodexBackendDescriptor,
+  omp: OmpBackendDescriptor,
 };
 
 export const RECOMMENDED_BACKEND_ID: BackendId = "opencode";
@@ -20,6 +22,7 @@ export function backendDisplayOrder(): BackendDescriptor[] {
       OpencodeBackendDescriptor,
       ClaudeBackendDescriptor,
       CodexBackendDescriptor,
+      OmpBackendDescriptor,
     ];
   }
   return displayOrderCache;

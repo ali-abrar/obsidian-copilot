@@ -1,3 +1,4 @@
+import type { AgentType } from "@/modelManagement";
 import type { CopilotSettings } from "@/settings/model";
 import { type ConfiguredModel, capabilitiesFromConfiguredInfo } from "@/modelManagement";
 import type { EnabledModelEntry } from "@/agentMode/session/types";
@@ -8,7 +9,7 @@ export type WireDecode = (wireId: string) => { selection: { baseModelId: string 
 
 export function agentOriginEnabledModelEntries(
   settings: CopilotSettings,
-  agentType: "claude" | "codex",
+  agentType: AgentType,
   wireDecode: WireDecode
 ): readonly EnabledModelEntry[] {
   const enabledIds = settings.backends[agentType]?.enabledModels ?? [];

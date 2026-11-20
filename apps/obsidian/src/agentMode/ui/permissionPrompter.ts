@@ -32,7 +32,7 @@ export function createDefaultAskUserQuestionPrompter(
 ): AskUserQuestionPrompter {
   return (req) => {
     const session = resolveSession(req.sessionId);
-    if (!session) return Promise.resolve({});
+    if (!session) return Promise.resolve(null);
     return session.handleAskUserQuestion(req);
   };
 }

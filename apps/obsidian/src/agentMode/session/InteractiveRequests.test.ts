@@ -394,7 +394,7 @@ describe("InteractiveRequests", () => {
         });
         expect(requests.getPendingAskUserQuestions()).toHaveLength(1);
         controller.abort();
-        await expect(answers).resolves.toEqual({});
+        await expect(answers).resolves.toEqual(null);
         expect(requests.getPendingAskUserQuestions()).toHaveLength(0);
         requests.resolveAskUserQuestion("rpc-1", { approach: "Simple" });
         expect(requests.getPendingAskUserQuestions()).toHaveLength(0);
@@ -407,7 +407,7 @@ describe("InteractiveRequests", () => {
 
         await expect(
           requests.handleAskUserQuestion(fruitQuestion({ signal: controller.signal }))
-        ).resolves.toEqual({});
+        ).resolves.toEqual(null);
         expect(requests.getPendingAskUserQuestions()).toHaveLength(0);
       });
     });
@@ -448,7 +448,7 @@ describe("InteractiveRequests", () => {
 
         requests.withdrawQuestions();
 
-        await expect(answers).resolves.toEqual({});
+        await expect(answers).resolves.toEqual(null);
         expect(requests.getPendingAskUserQuestions()).toHaveLength(0);
         expect(notifyMessages).toHaveBeenCalledTimes(1);
       });
@@ -524,7 +524,7 @@ describe("InteractiveRequests", () => {
         const rejected = { outcome: { outcome: "selected", optionId: "reject_once" } };
         await expect(plan).resolves.toEqual(rejected);
         await expect(tool).resolves.toEqual(rejected);
-        await expect(question).resolves.toEqual({});
+        await expect(question).resolves.toEqual(null);
         expect(requests.hasPending()).toBe(false);
         expect(requests.getCurrentPlan()).toBeNull();
       });

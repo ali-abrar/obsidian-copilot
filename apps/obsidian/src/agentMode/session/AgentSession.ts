@@ -7,7 +7,7 @@ import {
   AgentMcpServer,
   AgentMessagePart,
   AgentToolKind,
-  AgentQuestionAnswers,
+  AgentQuestionResult,
   AskUserQuestionPrompt,
   BackendDescriptor,
   BackendId,
@@ -1220,12 +1220,12 @@ export class AgentSession implements ChatStateHost, ChatView {
     return this.requests.getPendingToolPermissions();
   }
 
-  handleAskUserQuestion(request: AskUserQuestionPrompt): Promise<AgentQuestionAnswers> {
+  handleAskUserQuestion(request: AskUserQuestionPrompt): Promise<AgentQuestionResult> {
     return this.requests.handleAskUserQuestion(request);
   }
 
-  resolveAskUserQuestion(requestId: string, answers: AgentQuestionAnswers): void {
-    this.requests.resolveAskUserQuestion(requestId, answers);
+  resolveAskUserQuestion(requestId: string, result: AgentQuestionResult): void {
+    this.requests.resolveAskUserQuestion(requestId, result);
   }
 
   getPendingAskUserQuestions(): AskUserQuestionPrompt[] {

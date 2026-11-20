@@ -1222,9 +1222,32 @@ describe("AcpBackendProcess", () => {
         expect(result).toEqual({ action: "accept", content: { approach: "simple" } });
       });
 
+      it("accepts a submitted empty form with {} content and cancels only on null (omp structured forms)", async () => {
+        const { backend, client } = await openElicitationBackend();
+        const emptyForm = {
+          mode: "form",
+          sessionId: "s1",
+          message: "Optional preferences",
+          requestedSchema: {
+            type: "object",
+            properties: {
+              color: { type: "string", title: "Color", default: "blue" },
+            },
+          },
+        };
+        backend.setAskUserQuestionPrompter(jest.fn().mockResolvedValue({}));
+        await expect(
+          client.createElicitation(emptyForm, "rpc-4", new AbortController().signal)
+        ).resolves.toEqual({ action: "accept", content: {} });
+        backend.setAskUserQuestionPrompter(jest.fn().mockResolvedValue(null));
+        await expect(
+          client.createElicitation(emptyForm, "rpc-5", new AbortController().signal)
+        ).resolves.toEqual({ action: "cancel" });
+      });
+
       it("returns cancel when the user dismisses the card (https://github.com/Brevilabs/obsidian-copilot-private/issues/551)", async () => {
         const { backend, client } = await openElicitationBackend();
-        backend.setAskUserQuestionPrompter(jest.fn().mockResolvedValue({}));
+        backend.setAskUserQuestionPrompter(jest.fn().mockResolvedValue(null));
         await expect(
           client.createElicitation(form, "rpc-2", new AbortController().signal)
         ).resolves.toEqual({ action: "cancel" });
@@ -1238,7 +1261,16 @@ describe("AcpBackendProcess", () => {
           client.createElicitation(
             {
               ...form,
-              requestedSchema: { type: "object", properties: { count: { type: "number" } } },
+              requestedSchema: {
+                type: "object",
+                properties: {
+                  nested: {
+                    type: "object",
+                    title: "Nested",
+                    properties: { inner: { type: "string" } },
+                  },
+                },
+              },
             },
             "rpc-3",
             new AbortController().signal

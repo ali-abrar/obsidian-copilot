@@ -141,6 +141,7 @@ export interface CopilotSettings {
       opencode?: OpencodeBackendSettings;
       claude?: ClaudeBackendSettings;
       codex?: CodexBackendSettings;
+      omp?: OmpBackendSettings;
     };
     // Keyed by device id because binary paths must not sync across devices:
     // https://github.com/logancyang/obsidian-copilot/issues/2539
@@ -204,8 +205,19 @@ export interface OpencodeBackendSettings {
   envOverrides?: Record<string, string>;
 }
 
+export interface OmpBackendSettings {
+  binaryPath?: string;
+  defaultModel?: ModelSelection | null;
+  defaultMode?: CopilotMode | null;
+  envOverrides?: Record<string, string>;
+}
+
 export interface DeviceAgentProfile {
   claudeCliPath?: string;
+  omp?: {
+    binaryPath?: string;
+    envOverrides?: Record<string, string>;
+  };
   codex?: {
     binaryPath?: string;
     binaryVersion?: string;
@@ -804,17 +816,20 @@ function sanitizeAgentMode(raw: unknown): CopilotSettings["agentMode"] {
   const existingOpencode = backendsRaw.opencode as Record<string, unknown> | undefined;
   const existingClaude = backendsRaw.claude as Record<string, unknown> | undefined;
   const existingCodex = backendsRaw.codex as Record<string, unknown> | undefined;
+  const existingOmp = backendsRaw.omp as Record<string, unknown> | undefined;
 
   const opencodeSlice = existingOpencode
     ? sanitizeOpencodeBackendSettings(existingOpencode)
     : undefined;
   const claudeSlice = existingClaude ? sanitizeClaudeBackendSettings(existingClaude) : undefined;
   const codexSlice = existingCodex ? sanitizeCodexBackendSettings(existingCodex) : undefined;
+  const ompSlice = existingOmp ? sanitizeOmpBackendSettings(existingOmp) : undefined;
 
   const backends: CopilotSettings["agentMode"]["backends"] = {};
   if (opencodeSlice) backends.opencode = opencodeSlice;
   if (claudeSlice) backends.claude = claudeSlice;
   if (codexSlice) backends.codex = codexSlice;
+  if (ompSlice) backends.omp = ompSlice;
 
   const deviceProfiles = sanitizeDeviceProfiles(r.deviceProfiles);
 
@@ -1135,6 +1150,17 @@ function sanitizeOpencodeBackendSettings(raw: unknown): OpencodeBackendSettings 
   };
 }
 
+function sanitizeOmpBackendSettings(raw: unknown): OmpBackendSettings {
+  if (!raw || typeof raw !== "object") return {};
+  const r = raw as Record<string, unknown>;
+  return {
+    binaryPath: nonEmptyString(r.binaryPath),
+    defaultModel: sanitizeDefaultModel(r.defaultModel),
+    defaultMode: sanitizeDefaultMode(r.defaultMode),
+    envOverrides: sanitizeEnvOverrides(r.envOverrides),
+  };
+}
+
 function sanitizeDeviceAgentProfile(raw: unknown): DeviceAgentProfile | undefined {
   if (!raw || typeof raw !== "object") return undefined;
   const r = raw as Record<string, unknown>;
@@ -1177,6 +1203,17 @@ function sanitizeDeviceAgentProfile(raw: unknown): DeviceAgentProfile | undefine
     const envOverrides = sanitizeEnvOverrides(opencodeRaw.envOverrides);
     if (envOverrides) opencode.envOverrides = envOverrides;
     if (Object.keys(opencode).length > 0) out.opencode = opencode;
+  }
+
+  const ompRaw =
+    r.omp && typeof r.omp === "object" ? (r.omp as Record<string, unknown>) : null;
+  if (ompRaw) {
+    const omp: NonNullable<DeviceAgentProfile["omp"]> = {};
+    const binaryPath = nonEmptyString(ompRaw.binaryPath);
+    if (binaryPath) omp.binaryPath = binaryPath;
+    const envOverrides = sanitizeEnvOverrides(ompRaw.envOverrides);
+    if (envOverrides) omp.envOverrides = envOverrides;
+    if (Object.keys(omp).length > 0) out.omp = omp;
   }
 
   const claudeRaw =

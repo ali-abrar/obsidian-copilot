@@ -10,6 +10,7 @@ import {
 } from "./registry";
 import { ClaudeBackendDescriptor } from "./claude/descriptor";
 import { CodexBackendDescriptor } from "./codex/descriptor";
+import { OmpBackendDescriptor } from "./omp/descriptor";
 import { OpencodeBackendDescriptor } from "./opencode/descriptor";
 
 jest.mock("@/agentMode/backends/opencode/OpencodeInstallModal", () => ({
@@ -73,11 +74,12 @@ describe("registry", () => {
   });
 
   describe("backendDisplayOrder()", () => {
-    it("lists opencode, then Claude, then Codex", () => {
+    it("lists opencode, then Claude, then Codex, then omp", () => {
       expect(backendDisplayOrder()).toEqual([
         OpencodeBackendDescriptor,
         ClaudeBackendDescriptor,
         CodexBackendDescriptor,
+        OmpBackendDescriptor,
       ]);
     });
 
@@ -108,6 +110,7 @@ describe("registry", () => {
         .spyOn(CodexBackendDescriptor, "getEnabledModelEntries")
         .mockReturnValue([{ baseModelId: "gpt-6" } as never]);
       jest.spyOn(OpencodeBackendDescriptor, "getEnabledModelEntries").mockReturnValue([]);
+      jest.spyOn(OmpBackendDescriptor, "getEnabledModelEntries").mockReturnValue([]);
 
       expect(findBackendForModel(baseSettings(), "gpt-6")).toBe(CodexBackendDescriptor);
       expect(findBackendForModel(baseSettings(), "gemini")).toBeUndefined();

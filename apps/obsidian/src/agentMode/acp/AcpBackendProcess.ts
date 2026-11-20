@@ -32,7 +32,7 @@ import type {
   BackendDescriptor,
   BackendProcess,
   BackendState,
-  AgentQuestionAnswers,
+  AgentQuestionResult,
   AskUserQuestionPrompt,
   CancelInput,
   CompactionTrigger,
@@ -58,7 +58,7 @@ import { isCompactCommand } from "@/commands/compactCommand";
 import { ENABLED_MODEL_WAIT_MS } from "@/agentMode/session/enabledModelSelection";
 import { COPILOT_CHAT_PROMPT } from "@/agentMode/session/copilotChatPrompt";
 import { wrapStreamsForDebug } from "./debugTap";
-import { formToQuestionPrompt } from "./elicitation";
+import { formToQuestionPrompt, structuredFormToQuestionPrompt } from "./elicitation";
 import { deliverSessionUpdatesInWireOrder } from "./sessionUpdateWireOrder";
 import { AcpBackend } from "./types";
 import {
@@ -138,7 +138,7 @@ export class AcpBackendProcess implements BackendProcess {
   private permissionPrompter: ((req: PermissionPrompt) => Promise<PermissionDecision>) | null =
     null;
   private askUserQuestionPrompter:
-    | ((req: AskUserQuestionPrompt) => Promise<AgentQuestionAnswers>)
+    | ((req: AskUserQuestionPrompt) => Promise<AgentQuestionResult>)
     | null = null;
   private exitListeners = new Set<() => void>();
   private unhealthyHandler: (() => void) | null = null;
@@ -298,7 +298,7 @@ export class AcpBackendProcess implements BackendProcess {
   }
 
   setAskUserQuestionPrompter(
-    fn: (req: AskUserQuestionPrompt) => Promise<AgentQuestionAnswers>
+    fn: (req: AskUserQuestionPrompt) => Promise<AgentQuestionResult>
   ): void {
     this.askUserQuestionPrompter = fn;
   }
@@ -987,11 +987,13 @@ export class AcpBackendProcess implements BackendProcess {
     requestId: string,
     signal: AbortSignal
   ): Promise<CreateElicitationResponse> {
-    const form = formToQuestionPrompt(request, requestId);
+    const form = formToQuestionPrompt(request, requestId) ?? structuredFormToQuestionPrompt(request, requestId);
     if (!form) return { action: "decline" };
     if (!this.askUserQuestionPrompter) return { action: "cancel" };
     const answers = await this.askUserQuestionPrompter({ ...form.prompt, signal });
-    if (Object.keys(answers).length === 0) return { action: "cancel" };
+    // null is cancellation; a submitted empty form is a valid accept with {}.
+    // https://github.com/Brevilabs/obsidian-copilot-private/issues/551
+    if (answers === null) return { action: "cancel" };
     return { action: "accept", content: form.toContent(answers) };
   }
 }

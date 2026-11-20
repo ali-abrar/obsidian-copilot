@@ -69,6 +69,7 @@ const FILE_EDIT_TOOLS: Readonly<Record<BackendId, string>> = {
   claude: "Edit/Write",
   codex: "apply_patch",
   opencode: "edit/write/patch",
+  omp: "edit/write",
 };
 
 function buildFileEditPolicy(backendId: BackendId): string {

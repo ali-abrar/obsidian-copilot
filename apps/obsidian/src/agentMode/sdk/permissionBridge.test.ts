@@ -1,5 +1,5 @@
 import type {
-  AgentQuestionAnswers,
+  AgentQuestionResult,
   AskUserQuestionPrompt,
   PermissionDecision,
   PermissionPrompt,
@@ -25,15 +25,15 @@ describe("permissionBridge", () => {
 
       class FakeQuestionSession {
         pending: AskUserQuestionPrompt | null = null;
-        private resolver: ((answers: AgentQuestionAnswers) => void) | null = null;
+        private resolver: ((result: AgentQuestionResult) => void) | null = null;
         readonly handle: AskUserQuestionPrompter = (req) => {
           this.pending = req;
-          return new Promise<AgentQuestionAnswers>((resolve) => {
+          return new Promise<AgentQuestionResult>((resolve) => {
             this.resolver = resolve;
           });
         };
-        resolve(answers: AgentQuestionAnswers): void {
-          this.resolver?.(answers);
+        resolve(result: AgentQuestionResult): void {
+          this.resolver?.(result);
         }
       }
 
@@ -228,7 +228,7 @@ describe("permissionBridge", () => {
         });
       });
 
-      it("denies AskUserQuestion with a cancellation message when the answers are empty", async () => {
+      it("denies AskUserQuestion with a cancellation message when the user cancels (null)", async () => {
         const fake = new FakeQuestionSession();
         const bridge = makeBridge(null, fake.handle);
         const resultPromise = bridge.canUseTool(
@@ -237,7 +237,7 @@ describe("permissionBridge", () => {
           ctx
         );
 
-        fake.resolve({});
+        fake.resolve(null);
         const result = await resultPromise;
         expect(result.behavior).toBe("deny");
         if (result.behavior === "deny") {

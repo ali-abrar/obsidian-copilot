@@ -232,6 +232,48 @@ describe("model", () => {
       expect(sanitized.agentMode.debugFullFrames).toBe(false);
     });
 
+    it("sanitizes the omp backend slice: keeps valid prefs, drops malformed ones", () => {
+      const sanitized = sanitizeSettings({
+        ...DEFAULT_SETTINGS,
+        agentMode: {
+          byok: {},
+          activeBackend: "opencode",
+          backends: {
+            omp: {
+              binaryPath: "/usr/bin/omp",
+              defaultModel: { baseModelId: "anthropic/claude-sonnet-4-5", effort: "auto" },
+              defaultMode: "plan",
+              envOverrides: { HTTPS_PROXY: "http://proxy:1", "bad name": "x", NUM: 3 },
+            },
+          },
+        },
+      } as unknown as CopilotSettings);
+
+      expect(sanitized.agentMode.backends.omp).toEqual({
+        binaryPath: "/usr/bin/omp",
+        defaultModel: { baseModelId: "anthropic/claude-sonnet-4-5", effort: "auto" },
+        defaultMode: "plan",
+        envOverrides: { HTTPS_PROXY: "http://proxy:1" },
+      });
+
+      const dropped = sanitizeSettings({
+        ...DEFAULT_SETTINGS,
+        agentMode: {
+          byok: {},
+          activeBackend: "opencode",
+          backends: {
+            omp: {
+              binaryPath: 42,
+              defaultModel: { baseModelId: "" },
+              defaultMode: "bogus",
+              envOverrides: "nope",
+            },
+          },
+        },
+      } as unknown as CopilotSettings);
+      expect(dropped.agentMode.backends.omp).toEqual({});
+    });
+
     it("offers feedback cards to an install that never saved the setting, and keeps an explicit opt-out", () => {
       const base = { byok: {}, activeBackend: "opencode", backends: {} };
       const fresh = sanitizeSettings({

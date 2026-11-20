@@ -3,7 +3,7 @@ import type { AgentChatBackend } from "@/agentMode/session/AgentChatBackend";
 import type { AgentSession, AgentTask } from "@/agentMode/session/AgentSession";
 import type {
   AgentChatMessage,
-  AgentQuestionAnswers,
+  AgentQuestionResult,
   AskUserQuestionPrompt,
   BackendState,
   CurrentPlan,
@@ -177,8 +177,8 @@ export class AgentChatUIState implements AgentChatBackend {
     return this.session.getPendingAskUserQuestions();
   }
 
-  resolveAskUserQuestion(requestId: string, answers: AgentQuestionAnswers): void {
-    this.session.resolveAskUserQuestion(requestId, answers);
+  resolveAskUserQuestion(requestId: string, result: AgentQuestionResult): void {
+    this.session.resolveAskUserQuestion(requestId, result);
     this.notifyListeners();
   }
 

@@ -75,7 +75,7 @@ import { moveProjectPromptToAgentsFile } from "@/projects/moveProjectPrompt";
 import { getProjectAnchorFromConfigPath } from "@/projects/projectPaths";
 import { ProjectFileManager } from "@/projects/ProjectFileManager";
 import type {
-  AgentQuestionAnswers,
+  AgentQuestionResult,
   AskUserQuestionPrompt,
   BackendDescriptor,
   BackendId,
@@ -137,7 +137,7 @@ function hasRunningSubagent(session: AgentSession): boolean {
 
 export type PermissionPrompter = (req: PermissionPrompt) => Promise<PermissionDecision>;
 
-export type AskUserQuestionPrompter = (req: AskUserQuestionPrompt) => Promise<AgentQuestionAnswers>;
+export type AskUserQuestionPrompter = (req: AskUserQuestionPrompt) => Promise<AgentQuestionResult>;
 
 export type DescriptorResolver = (id: BackendId) => BackendDescriptor | undefined;
 

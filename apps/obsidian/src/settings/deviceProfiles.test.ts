@@ -238,5 +238,63 @@ describe("deviceProfiles", () => {
       expect(hydrateDeviceProfile(bDisk, DEVICE_A).agentMode.claudeCli?.path).toBe("/a/claude");
       expect(hydrateDeviceProfile(bDisk, DEVICE_B).agentMode.claudeCli?.path).toBe("/b/claude");
     });
+
+    it("round-trips omp: synced model/mode stay flat, path/env stay on this device", () => {
+      const settings = makeSettings(
+        makeAgentMode({
+          backends: {
+            omp: {
+              binaryPath: "/a/omp",
+              envOverrides: { HTTPS_PROXY: "http://proxy:1" },
+              defaultModel: { baseModelId: "anthropic/claude-sonnet-4-5", effort: "auto" },
+              defaultMode: "plan",
+            },
+          },
+        })
+      );
+
+      const disk = dehydrateDeviceProfile(settings, DEVICE_A);
+      expect(disk.agentMode.backends.omp).toEqual({
+        defaultModel: { baseModelId: "anthropic/claude-sonnet-4-5", effort: "auto" },
+        defaultMode: "plan",
+      });
+      expect(disk.agentMode.deviceProfiles?.[DEVICE_A]?.omp).toEqual({
+        binaryPath: "/a/omp",
+        envOverrides: { HTTPS_PROXY: "http://proxy:1" },
+      });
+
+      const restored = hydrateDeviceProfile(disk, DEVICE_A);
+      expect(restored.agentMode.backends.omp).toEqual({
+        binaryPath: "/a/omp",
+        envOverrides: { HTTPS_PROXY: "http://proxy:1" },
+        defaultModel: { baseModelId: "anthropic/claude-sonnet-4-5", effort: "auto" },
+        defaultMode: "plan",
+      });
+
+      // Device B receives neither path nor env, and cannot erase A's segment.
+      const bRestored = hydrateDeviceProfile(disk, DEVICE_B);
+      expect(bRestored.agentMode.backends.omp?.binaryPath).toBeUndefined();
+      expect(bRestored.agentMode.backends.omp?.envOverrides).toBeUndefined();
+      expect(bRestored.agentMode.backends.omp?.defaultModel).toEqual({
+        baseModelId: "anthropic/claude-sonnet-4-5",
+        effort: "auto",
+      });
+      const bConfigured = {
+        ...bRestored,
+        agentMode: {
+          ...bRestored.agentMode,
+          backends: {
+            ...bRestored.agentMode.backends,
+            omp: { ...bRestored.agentMode.backends.omp, binaryPath: "/b/omp" },
+          },
+        },
+      } as CopilotSettings;
+      const bDisk = dehydrateDeviceProfile(bConfigured, DEVICE_B);
+      expect(bDisk.agentMode.deviceProfiles?.[DEVICE_A]?.omp?.binaryPath).toBe("/a/omp");
+      expect(bDisk.agentMode.deviceProfiles?.[DEVICE_B]?.omp?.binaryPath).toBe("/b/omp");
+      expect(hydrateDeviceProfile(bDisk, DEVICE_A).agentMode.backends.omp?.binaryPath).toBe(
+        "/a/omp"
+      );
+    });
   });
 });

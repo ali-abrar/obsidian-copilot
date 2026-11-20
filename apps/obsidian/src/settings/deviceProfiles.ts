@@ -18,6 +18,7 @@ function omitKeys<T extends object>(obj: T, keys: readonly string[]): T {
 
 const CODEX_DEVICE_KEYS = ["binaryPath", "binaryVersion", "binarySource", "envOverrides"] as const;
 const CLAUDE_DEVICE_KEYS = ["envOverrides"] as const;
+const OMP_DEVICE_KEYS = ["binaryPath", "envOverrides"] as const;
 const OPENCODE_DEVICE_KEYS = [
   "binaryPath",
   "binaryVersion",
@@ -57,6 +58,14 @@ function buildProfileFromFlat(agentMode: AgentMode): DeviceAgentProfile {
     if (hasOwnKeys(opencode)) profile.opencode = opencode;
   }
 
+  const ompSrc = agentMode.backends?.omp;
+  if (ompSrc) {
+    const omp: NonNullable<DeviceAgentProfile["omp"]> = {};
+    if (ompSrc.binaryPath) omp.binaryPath = ompSrc.binaryPath;
+    if (ompSrc.envOverrides) omp.envOverrides = ompSrc.envOverrides;
+    if (hasOwnKeys(omp)) profile.omp = omp;
+  }
+
   const claudeSrc = agentMode.backends?.claude;
   if (claudeSrc?.envOverrides) {
     profile.claude = { envOverrides: claudeSrc.envOverrides };
@@ -80,6 +89,10 @@ function stripDeviceFieldsFromBackends(backends: Backends | undefined): Backends
   if (backends.opencode) {
     const synced = omitKeys(backends.opencode, OPENCODE_DEVICE_KEYS);
     if (hasOwnKeys(synced)) out.opencode = synced;
+  }
+  if (backends.omp) {
+    const synced = omitKeys(backends.omp, OMP_DEVICE_KEYS);
+    if (hasOwnKeys(synced)) out.omp = synced;
   }
   return out;
 }
@@ -113,6 +126,7 @@ export function hydrateDeviceProfile(settings: CopilotSettings, deviceId: string
   const nextBackends = stripDeviceFieldsFromBackends(agentMode.backends);
   if (profile?.codex) nextBackends.codex = { ...nextBackends.codex, ...profile.codex };
   if (profile?.opencode) nextBackends.opencode = { ...nextBackends.opencode, ...profile.opencode };
+  if (profile?.omp) nextBackends.omp = { ...nextBackends.omp, ...profile.omp };
   if (profile?.claude) nextBackends.claude = { ...nextBackends.claude, ...profile.claude };
 
   const nextAgentMode: AgentMode = {

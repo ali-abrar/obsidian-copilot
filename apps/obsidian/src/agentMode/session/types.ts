@@ -410,12 +410,65 @@ export interface AgentQuestion {
   allowOther?: boolean;
 }
 
-export type AgentQuestionAnswers = { [answerKey: string]: string };
+export type AgentQuestionValue = string | number | boolean | string[];
+
+export type AgentQuestionAnswers = Record<string, AgentQuestionValue>;
+
+// `null` means the user cancelled; `{}` is a valid empty submission.
+// https://github.com/Brevilabs/obsidian-copilot-private/issues/551
+export type AgentQuestionResult = AgentQuestionAnswers | null;
+
+export interface AgentQuestionFormOption {
+  value: string;
+  label: string;
+  description?: string;
+}
+
+export interface AgentQuestionFormFieldBase {
+  key: string;
+  title: string;
+  description?: string;
+  required: boolean;
+}
+
+export type AgentQuestionFormField = AgentQuestionFormFieldBase &
+  (
+    | {
+        kind: "text";
+        defaultValue?: string;
+        minLength?: number;
+        maxLength?: number;
+        pattern?: string;
+        format?: "email" | "uri" | "date" | "date-time";
+      }
+    | {
+        kind: "number";
+        integer: boolean;
+        defaultValue?: number;
+        minimum?: number;
+        maximum?: number;
+      }
+    | { kind: "boolean"; defaultValue?: boolean }
+    | { kind: "select"; options: AgentQuestionFormOption[]; defaultValue?: string }
+    | {
+        kind: "multiselect";
+        options: AgentQuestionFormOption[];
+        defaultValue?: string[];
+        minItems?: number;
+        maxItems?: number;
+      }
+  );
+
+export interface AgentQuestionForm {
+  message: string;
+  fields: AgentQuestionFormField[];
+}
 
 export interface AskUserQuestionPrompt {
   sessionId: SessionId;
   requestId: string;
   questions: AgentQuestion[];
+  form?: AgentQuestionForm;
   signal?: AbortSignal;
 }
 
@@ -524,7 +577,7 @@ export interface BackendProcess {
   setPermissionPrompter(fn: (req: PermissionPrompt) => Promise<PermissionDecision>): void;
   setUnhealthyHandler?(fn: () => void): void;
   setAskUserQuestionPrompter?(
-    fn: (req: AskUserQuestionPrompt) => Promise<AgentQuestionAnswers>
+    fn: (req: AskUserQuestionPrompt) => Promise<AgentQuestionResult>
   ): void;
   readContextWindow?(wireModelId: string | null | undefined): Promise<number | null>;
   registerSessionHandler(sessionId: SessionId, handler: SessionUpdateHandler): () => void;

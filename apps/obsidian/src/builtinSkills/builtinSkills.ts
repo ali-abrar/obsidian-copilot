@@ -289,7 +289,7 @@ name: ${opts.name}
 description: ${opts.description}
 license: ${opts.license ?? "Copilot Plus"}
 metadata:
-  copilot-enabled-agents: claude, codex, opencode
+  copilot-enabled-agents: claude, codex, opencode, omp
   copilot-builtin-version: "${version}"
 ---
 

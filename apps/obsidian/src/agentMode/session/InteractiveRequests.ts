@@ -6,7 +6,7 @@ import {
 } from "@/agentMode/session/messageParts";
 import {
   AgentMessagePart,
-  AgentQuestionAnswers,
+  AgentQuestionResult,
   AskUserQuestionPrompt,
   CurrentPlan,
   PERMISSION_ALLOW_KINDS,
@@ -20,7 +20,7 @@ import {
 
 const EMPTY_PERMISSIONS: PermissionPrompt[] = [];
 const EMPTY_QUESTIONS: AskUserQuestionPrompt[] = [];
-const EMPTY_ANSWERS: AgentQuestionAnswers = Object.freeze({});
+const CANCELLED_ANSWERS: AgentQuestionResult = null;
 
 interface PendingPermission {
   request: PermissionPrompt;
@@ -29,7 +29,7 @@ interface PendingPermission {
 
 interface PendingQuestion {
   request: AskUserQuestionPrompt;
-  resolve: (answers: AgentQuestionAnswers) => void;
+  resolve: (result: AgentQuestionResult) => void;
 }
 
 export interface InteractiveRequestsDeps {
@@ -206,16 +206,16 @@ export class InteractiveRequests {
     this.deps.notifyMessages();
   }
 
-  handleAskUserQuestion(request: AskUserQuestionPrompt): Promise<AgentQuestionAnswers> {
+  handleAskUserQuestion(request: AskUserQuestionPrompt): Promise<AgentQuestionResult> {
     const requestId = request.requestId;
-    if (request.signal?.aborted) return Promise.resolve(EMPTY_ANSWERS);
-    return new Promise<AgentQuestionAnswers>((resolve) => {
+    if (request.signal?.aborted) return Promise.resolve(CANCELLED_ANSWERS);
+    return new Promise<AgentQuestionResult>((resolve) => {
       this.pendingQuestionResolvers.set(requestId, { request, resolve });
       // ACP timeout and cancellation withdraw the card without an answer.
       // https://github.com/Brevilabs/obsidian-copilot-private/issues/551
       request.signal?.addEventListener(
         "abort",
-        () => this.resolveAskUserQuestion(requestId, EMPTY_ANSWERS),
+        () => this.resolveAskUserQuestion(requestId, CANCELLED_ANSWERS),
         { once: true }
       );
       this.deps.recomputeStatus();
@@ -223,23 +223,36 @@ export class InteractiveRequests {
     });
   }
 
-  resolveAskUserQuestion(requestId: string, answers: AgentQuestionAnswers): void {
+  resolveAskUserQuestion(requestId: string, result: AgentQuestionResult): void {
     const entry = this.pendingQuestionResolvers.get(requestId);
     if (!entry) return;
     this.pendingQuestionResolvers.delete(requestId);
-    const responses = entry.request.questions.flatMap((question) => {
-      const answer = answers[question.answerKey ?? question.question];
-      return answer ? [{ question: question.question, answer }] : [];
-    });
-    // ACP elicitation may have no tool call of its own; record the submitted
-    // answers in the current assistant turn.
-    // https://github.com/Brevilabs/obsidian-copilot-private/issues/551
-    if (responses.length > 0) {
-      const summary = `Answered: ${responses.map(({ answer }) => answer).join("; ")}`;
-      const detail = responses.map(({ question, answer }) => `${question}: ${answer}`).join("\n");
-      this.recordUserResponse(requestId, summary, detail);
+    if (result !== null) {
+      const form = entry.request.form;
+      const responses = form
+        ? form.fields.flatMap((field) => {
+            const answer = result[field.key];
+            return answer === undefined ? [] : [{ question: field.title, answer }];
+          })
+        : entry.request.questions.flatMap((question) => {
+            const answer = result[question.answerKey ?? question.question];
+            return answer === undefined || answer === "" ? [] : [{ question: question.question, answer }];
+          });
+      // ACP elicitation may have no tool call of its own; record the submitted
+      // answers in the current assistant turn.
+      // https://github.com/Brevilabs/obsidian-copilot-private/issues/551
+      if (responses.length > 0) {
+        const rendered = responses.map(({ answer }) =>
+          Array.isArray(answer) ? answer.join(", ") : String(answer)
+        );
+        const summary = `Answered: ${rendered.join("; ")}`;
+        const detail = responses
+          .map(({ question, answer }, i) => `${question}: ${rendered[i]}`)
+          .join("\n");
+        this.recordUserResponse(requestId, summary, detail);
+      }
     }
-    entry.resolve(answers);
+    entry.resolve(result);
     this.deps.recomputeStatus();
     this.deps.notifyMessages();
   }
@@ -282,7 +295,7 @@ export class InteractiveRequests {
 
   private flushQuestionResolvers(): void {
     for (const { resolve } of this.pendingQuestionResolvers.values()) {
-      resolve(EMPTY_ANSWERS);
+      resolve(CANCELLED_ANSWERS);
     }
     this.pendingQuestionResolvers.clear();
     this.deps.recomputeStatus();

@@ -3,7 +3,7 @@ import type { MessageContext } from "@/types/message";
 import type { AgentTask } from "@/agentMode/session/AgentSession";
 import type {
   AgentChatMessage,
-  AgentQuestionAnswers,
+  AgentQuestionResult,
   AskUserQuestionPrompt,
   BackendState,
   CurrentPlan,
@@ -66,7 +66,7 @@ export interface AgentChatBackend extends ChatStateHost {
 
   getPendingAskUserQuestions(): AskUserQuestionPrompt[];
 
-  resolveAskUserQuestion(requestId: string, answers: AgentQuestionAnswers): void;
+  resolveAskUserQuestion(requestId: string, result: AgentQuestionResult): void;
 
   getChatStates(): ChatStates;
 }

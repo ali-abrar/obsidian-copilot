@@ -36,7 +36,7 @@ name: obsidian-markdown
 description: Create and edit Obsidian-specific Markdown in .md notes, including wikilinks, block IDs (^id) with block and list embeds, heading embeds, callouts, properties and frontmatter, tags, aliases, comments, and Mermaid diagrams. Load before adding or changing any of these in a note, such as linking or embedding a paragraph, list or section, or setting a note's properties, and before drawing a Mermaid diagram in a note or a reply.
 license: MIT
 metadata:
-  copilot-enabled-agents: claude, codex, opencode
+  copilot-enabled-agents: claude, codex, opencode, omp
   copilot-builtin-version: "${MARKDOWN_SKILL_VERSION}"
   copilot-upstream-revision: "${OBSIDIAN_SKILLS_UPSTREAM_REVISION}"
 ---
@@ -239,7 +239,7 @@ name: obsidian-bases
 description: Create and edit Obsidian Bases (.base files) with valid YAML filters, formulas, properties, summaries, and table/cards/list views, including the columns a view shows (order) and its row sorting (sort). Load before writing or changing any .base file or embedding a base view, or when the user mentions Bases, database-like views, filters, formulas, sorting, grouping, or summaries.
 license: MIT
 metadata:
-  copilot-enabled-agents: claude, codex, opencode
+  copilot-enabled-agents: claude, codex, opencode, omp
   copilot-builtin-version: "${FORMAT_SKILL_VERSION}"
   copilot-upstream-revision: "${OBSIDIAN_SKILLS_UPSTREAM_REVISION}"
 ---
@@ -469,7 +469,7 @@ name: json-canvas
 description: Create and edit JSON Canvas (.canvas) files with valid text, file, link, and group nodes, edges, colors, layout, and IDs, including file cards that show one section or block of a note (subpath). Load before writing or changing any .canvas file, or for Obsidian Canvas boards, visual maps, flowcharts, or any request involving the JSON Canvas format.
 license: MIT
 metadata:
-  copilot-enabled-agents: claude, codex, opencode
+  copilot-enabled-agents: claude, codex, opencode, omp
   copilot-builtin-version: "${FORMAT_SKILL_VERSION}"
   copilot-upstream-revision: "${OBSIDIAN_SKILLS_UPSTREAM_REVISION}"
 ---
